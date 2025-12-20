@@ -30,7 +30,7 @@ function Typewriter({ text, isOpen, darkMode }) {
   }, [text, isOpen]);
 
   return (
-    <p className={`mt-2 transition-colors duration-500 ${darkMode ? "text-white" : "text-gray-700"}`}>
+    <p className={`mt-2 ${darkMode ? "text-white" : "text-gray-700"}`}>
       {displayText}
     </p>
   );
@@ -50,18 +50,16 @@ function getDominantColor(imageSrc, callback) {
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 
     let r = 0, g = 0, b = 0, count = 0;
-    for (let i = 0; i < imageData.length; i += 4 * 10) {
+    for (let i = 0; i < imageData.length; i += 40) {
       r += imageData[i];
       g += imageData[i + 1];
       b += imageData[i + 2];
       count++;
     }
 
-    r = Math.floor(r / count);
-    g = Math.floor(g / count);
-    b = Math.floor(b / count);
-
-    callback(`rgb(${r},${g},${b})`);
+    callback(
+      `rgb(${Math.floor(r / count)},${Math.floor(g / count)},${Math.floor(b / count)})`
+    );
   };
 }
 
@@ -79,9 +77,9 @@ function App() {
   ];
 
   const [selectedAnime, setSelectedAnime] = useState(null);
+  const [wishlist, setWishlist] = useState([]);
   const [darkMode, setDarkMode] = useState(false);
   const [colors, setColors] = useState({});
-  const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
     animeList.forEach((anime) => {
@@ -91,101 +89,103 @@ function App() {
     });
   }, []);
 
-  // Show scroll-to-top button on mobile when user scrolls down
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.innerWidth < 768) {
-        setShowScrollTop(window.scrollY > 300);
-      } else {
-        setShowScrollTop(false);
-      }
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const handleAnimeClick = (anime) => {
-    setSelectedAnime((prev) => (prev?.title === anime.title ? null : anime));
+  const addToWishlist = (anime) => {
+    setWishlist((prev) =>
+      prev.some((item) => item.title === anime.title) ? prev : [...prev, anime]
+    );
   };
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const removeFromWishlist = (title) => {
+    setWishlist((prev) => prev.filter((item) => item.title !== title));
   };
 
   return (
-    <div className={`${darkMode ? "bg-gray-900 text-white" : "bg-gray-100 text-black"} min-h-screen transition-colors duration-500`}>
-      {/* Header */}
-      <div className={`p-5 text-center flex flex-col md:flex-row justify-between items-center transition-colors duration-500 ${darkMode ? "bg-gray-800" : "bg-gray-500"}`}>
-        <div className="flex items-center justify-center md:justify-start w-full">
-          <h1 className="text-2xl md:text-3xl font-bold text-white mb-2 md:mb-0">Anime Recommendations</h1>
-          {/* Mobile-only emoji button next to title */}
-          <button
-            onClick={() => setDarkMode(!darkMode)}
-            className="ml-3 md:hidden bg-gray-700 text-white p-2 rounded-full shadow-md hover:bg-gray-600 transition-colors duration-300 text-xl"
-          >
-            {darkMode ? "☀️" : "🌙"}
-          </button>
-        </div>
+    <div className={`${darkMode ? "bg-gray-900 text-white" : "bg-gray-100"} min-h-screen`}>
 
-        {/* Desktop full button */}
+      {/* Header */}
+      <div className={`p-5 flex justify-between items-center ${darkMode ? "bg-gray-800" : "bg-gray-500"}`}>
+        <h1 className="text-2xl font-bold text-white">Anime Recommendations</h1>
+
+        {/* ✅ FIXED DARK/LIGHT MODE BUTTON */}
         <button
           onClick={() => setDarkMode(!darkMode)}
-          className={`px-4 py-2 font-semibold rounded-lg shadow-md transition-all duration-300 transform md:inline hidden ${
+          className={`px-4 py-2 rounded font-semibold transition-colors duration-300 ${
             darkMode
-              ? "bg-gray-700 text-white hover:bg-gray-600 hover:scale-105"
-              : "bg-white text-black hover:bg-gray-200 hover:scale-105"
+              ? "bg-yellow-400 text-black hover:bg-yellow-300"
+              : "bg-gray-900 text-white hover:bg-gray-800"
           }`}
         >
-          {darkMode ? "Light mode ☀️" : "Dark mode 🌙"}
+          {darkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
         </button>
       </div>
 
-      {/* Anime List */}
-      <div className="container mx-auto p-6 mt-8">
-        <h2 className="font-semibold text-2xl mb-5 text-center">Top Anime Recommendations</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      {/* CONTENT */}
+      <div className="container mx-auto p-6 flex gap-6">
+
+        {/* LEFT: Anime List */}
+        <div className="w-full lg:w-3/4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {animeList.map((anime, index) => {
             const isOpen = selectedAnime?.title === anime.title;
-            const bgColor = darkMode ? "#2d2d2d" : colors[anime.title] || "white";
+            const bgColor = darkMode ? "#2d2d2d" : colors[anime.title];
 
             return (
               <div
                 key={index}
                 style={{ backgroundColor: bgColor }}
-                className={`border-2 rounded-lg p-0 cursor-pointer transition-all duration-500 transform ${isOpen ? "scale-[1.03] shadow-lg" : ""} hover:scale-[1.05] hover:shadow-xl`}
+                className="rounded-lg shadow-lg overflow-hidden"
               >
-                <div className="relative">
-                  <img
-                    src={anime.image}
-                    alt={anime.title}
-                    className="w-full h-56 object-cover rounded-t-lg"
-                    onClick={() => handleAnimeClick(anime)}
-                  />
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 rounded-b-lg">
-                    <h3 className="text-xl font-semibold text-white">{anime.title}</h3>
-                    <div
-                      className="overflow-hidden transition-all duration-500 mt-1"
-                      style={{ maxHeight: isOpen ? "200px" : "0px", opacity: isOpen ? 1 : 0 }}
-                    >
-                      <Typewriter text={anime.description} isOpen={isOpen} darkMode={true} />
-                    </div>
-                  </div>
+                <img
+                  src={anime.image}
+                  alt={anime.title}
+                  className="w-full h-48 object-cover"
+                  onClick={() => setSelectedAnime(isOpen ? null : anime)}
+                />
+
+                <div className="p-4 bg-black/60 text-white">
+                  <h3 className="text-lg font-bold">{anime.title}</h3>
+
+                  {isOpen && (
+                    <Typewriter text={anime.description} isOpen={isOpen} darkMode />
+                  )}
+
+                  <button
+                    onClick={() => addToWishlist(anime)}
+                    className="mt-3 bg-red-500 px-3 py-1 rounded hover:bg-red-600"
+                  >
+                    ❤️ Add to Wishlist
+                  </button>
                 </div>
               </div>
             );
           })}
         </div>
-      </div>
 
-      {/* Scroll-to-top arrow button only on mobile */}
-      {showScrollTop && (
-        <button
-          onClick={scrollToTop}
-          className="fixed bottom-6 right-6 bg-gray-500 text-white p-3 rounded-full shadow-lg z-50 md:hidden hover:bg-black transition-colors duration-300"
-        >
-          ↑
-        </button>
-      )}
+        {/* RIGHT: Wishlist */}
+        <div className="hidden lg:block w-1/4 sticky top-20 h-fit">
+          <h2 className="text-xl font-bold mb-4"> My Anime</h2>
+
+          {wishlist.length === 0 && <p className="text-gray-400">No anime yet</p>}
+
+          <div className="space-y-3">
+            {wishlist.map((anime, index) => (
+              <div
+                key={index}
+                className="flex items-center gap-3 bg-white text-black p-2 rounded shadow"
+              >
+                <img src={anime.image} className="w-12 h-12 object-cover rounded" />
+                <p className="flex-1 text-sm font-semibold">{anime.title}</p>
+                <button
+                  onClick={() => removeFromWishlist(anime.title)}
+                  className="text-red-500"
+                >
+                  ✖
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 }
